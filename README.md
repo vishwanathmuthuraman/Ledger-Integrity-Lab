@@ -8,6 +8,9 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square)](pyproject.toml)
 [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-68b89b?style=flat-square)](LICENSE)
 [![Documentation integrity](https://github.com/vishwanathmuthuraman/Ledger-Integrity-Lab/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/vishwanathmuthuraman/Ledger-Integrity-Lab/actions/workflows/docs.yml)
+[![Branch coverage: at least 85%, enforced in CI](https://img.shields.io/badge/branch_coverage-%E2%89%A585%25_enforced-2ea44f?style=flat-square)](https://github.com/vishwanathmuthuraman/Ledger-Integrity-Lab/actions/workflows/implementation.yml)
+[![Cite this software](https://img.shields.io/badge/cite-CITATION.cff-4c6ef5?style=flat-square)](CITATION.cff)
+[![ORCID 0009-0001-1155-8929](https://img.shields.io/badge/ORCID-0009--0001--1155--8929-A6CE39?style=flat-square&logo=orcid&logoColor=white)](https://orcid.org/0009-0001-1155-8929)
 
 [Quick start](#run-the-initial-implementation) · [Implemented scope](docs/IMPLEMENTATION.md) · [Architecture](docs/02-architecture.md) · [Evaluation](docs/04-evaluation.md) · [Contribute](CONTRIBUTING.md)
 
@@ -37,7 +40,9 @@ uv run --locked pytest
 
 The CLI prints JSON. `validate` checks the same input contract; invalid or unsupported input returns exit code 2 with a JSON error on stderr. Successful inspection returns exit code 0.
 
-**Verified locally:** 31 behavioral/CLI tests, Ruff checks, and an installed wheel executed outside the checkout. See [completed tasks and next steps](docs/IMPLEMENTATION.md), [the actual verification record](reports/initial-implementation/verification.json) and [captured demo output](reports/initial-implementation/demo-1.json). This evidence covers the initial offline components; the full study remains pending.
+**Initial verification:** 31 behavioral/CLI tests, Ruff checks, and an installed wheel executed outside the checkout. See [completed tasks and next steps](docs/IMPLEMENTATION.md), [the actual verification record](reports/initial-implementation/verification.json) and [captured demo output](reports/initial-implementation/demo-1.json). That record covers the first slice only; the full study remains pending.
+
+**Current checks (25 December 2026):** 45 tests and Ruff checks pass. CI repeats them on every change, tests the installed wheel, and fails if branch coverage drops below 85%.
 
 ## The question
 
@@ -105,6 +110,15 @@ No automatic changes to books, accusations, payment blocks, personnel decisions,
 This edition includes original synthetic examples, contracts, evaluation methods, source rationale and public milestones. Internal task schedules and effort estimates are maintained outside the repository. Initial component source and verification are included; measured algorithm results remain pending. Original code, documentation and synthetic fixtures are licensed under Apache-2.0; see LICENSE and NOTICE. Third-party material retains its own terms.
 
 Maintained by [Vishwanath Muthuraman](https://github.com/vishwanathmuthuraman). [Contribution guidance](CONTRIBUTING.md) explains how to propose a synthetic case or challenge a design assumption.
+
+## Project records
+
+| File | Use |
+|---|---|
+| [CITATION.cff](CITATION.cff) | How to cite this software. |
+| [CHANGELOG.md](CHANGELOG.md) | Dated history of changes. |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability privately. |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Expected conduct in issues and pull requests. |
 
 ## License
 

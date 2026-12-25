@@ -15,7 +15,7 @@ dependencies = ["jsonschema==4.26.0"]
 ledger-lab = "ledger_integrity_lab.cli:main"
 
 [dependency-groups]
-dev = ["pytest==9.1.1", "ruff==0.16.6", "Markdown==3.10.3"]
+dev = ["pytest==9.1.1", "pytest-cov==7.0.0", "ruff==0.16.6", "Markdown==3.10.3"]
 
 [tool.setuptools]
 packages = ["ledger_integrity_lab", "ledger_integrity_lab.schemas"]
@@ -27,6 +27,14 @@ package-dir = {"ledger_integrity_lab" = "src/ledger_integrity_lab", "ledger_inte
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
 
 [tool.ruff]
 target-version = "py312"
