@@ -45,14 +45,52 @@ def snapshot_manifest(scenario):
     return {"kind": "input_snapshot_manifest", "snapshot_id": digest(body), **body}
 
 
+def _check_prior(prior):
+    """Reject a prior value that is malformed or whose id does not match its content."""
+    if not isinstance(prior, dict) or prior.get("kind") != "input_snapshot_manifest":
+        raise ContractError("prior value is not a snapshot manifest")
+    fields = ("organization_id", "engagement_id", "observed_as_of", "scope_digest")
+    fields += ("policy_digest", "components", "snapshot_id")
+    missing = [f for f in fields if f not in prior]
+    if missing:
+        raise ContractError("prior manifest is missing " + ", ".join(missing))
+    components = prior["components"]
+    if not isinstance(components, dict) or set(components) != set(_KEYS):
+        raise ContractError("prior manifest components are malformed")
+    for rows in components.values():
+        if not isinstance(rows, list):
+            raise ContractError("prior manifest components are malformed")
+        for row in rows:
+            if not isinstance(row, dict) or {"key", "digest", "available_at"} - set(row):
+                raise ContractError("prior manifest components are malformed")
+            scalars = (str, int, float, bool, type(None))
+            if (
+                not isinstance(row["key"], list)
+                or not all(isinstance(part, scalars) for part in row["key"])
+                or not isinstance(row["digest"], str)
+            ):
+                raise ContractError("prior manifest components are malformed")
+            timestamp(row["available_at"])
+    for field in ("organization_id", "engagement_id", "scope_digest", "policy_digest"):
+        if not isinstance(prior[field], str):
+            raise ContractError("prior manifest " + field + " is malformed")
+    timestamp(prior["observed_as_of"])
+    body = {k: v for k, v in prior.items() if k not in ("kind", "snapshot_id")}
+    try:
+        actual = digest(body)
+    except (TypeError, ValueError) as exc:
+        raise ContractError("prior manifest is not canonical JSON") from exc
+    if actual != prior["snapshot_id"]:
+        raise ContractError("prior manifest id does not match its content")
+
+
 def reconcile_reimport(prior, scenario):
     """Classify a reimport against a prior manifest; refuse silent rewrites of known inputs.
 
     Returns ``identical_replay`` for the same content or ``new_snapshot`` for a compatible
     later import. Raises ContractError when identity, scope, cutoff or history conflicts.
     """
-    if prior.get("kind") != "input_snapshot_manifest":
-        raise ContractError("prior value is not a snapshot manifest")
+    _check_prior(prior)
     current = snapshot_manifest(scenario)
     if (current["organization_id"], current["engagement_id"]) != (
         prior["organization_id"],

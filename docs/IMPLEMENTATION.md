@@ -39,6 +39,14 @@ Commands run: `uv run --locked ruff format src tests`, `uv run --locked ruff che
 
 Remaining limits: no durable storage, no CLI access, no handling of records that first become available after the prior cutoff being backdated, and no mapping-version resolution policy. Detection quality and production readiness are not established.
 
+## Prior manifest validation (2026-12-31)
+
+`reconcile_reimport` now checks the prior manifest before comparing. A non-dict value, a missing field, missing or malformed components, or a `snapshot_id` that does not match the manifest content raises `ContractError`. Before this, a truncated manifest raised `KeyError`, and an edited manifest could be trusted. Tests are in [test_snapshot_prior.py](../tests/test_snapshot_prior.py).
+
+Commands run: `uv run --locked ruff check src tests`, `uv run --locked ruff format --check src tests`, `pytest -q`. Observed: 54 passed (45 existing + 9 new); documentation check passed. The checks also cover wrongly typed keys, digests and timestamps in a manifest whose id was recomputed, and a manifest that cannot be written as canonical JSON.
+
+Still missing: a changed policy digest on a later reimport is not yet classified, and nothing is persisted. A manifest checked this way is only self-consistent. It is not proof of origin.
+
 ## Relationship to the full plan
 
 Contracts, data quality and as-of evidence have partial implementation evidence. Contextual reason packets, review ranking, labeled experiments and a full research release remain pending.
