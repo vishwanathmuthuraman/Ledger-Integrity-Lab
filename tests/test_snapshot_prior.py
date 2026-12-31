@@ -55,18 +55,66 @@ def _resign(manifest):
     return manifest
 
 
-def test_resigned_row_with_bad_types_is_contract_error(scenario):
-    for row in (
-        {"key": 5, "digest": "x", "available_at": "2026-04-10T00:00:00Z"},
-        {"key": [["a"]], "digest": "x", "available_at": "2026-04-10T00:00:00Z"},
-        {"key": ["a"], "digest": 7, "available_at": "2026-04-10T00:00:00Z"},
-        {"key": ["a"], "digest": "x", "available_at": "not a time"},
-        {"key": ["a"], "digest": "x", "available_at": 3},
-    ):
-        prior = snapshot_manifest(scenario)
-        prior["components"]["entries"].append(row)
-        with pytest.raises(ContractError):
-            reconcile_reimport(_resign(prior), scenario)
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"key": 5},
+        {"key": [["a"]]},
+        {"key": []},
+        {"key": ["a", None, "b", "2026-04-11T00:00:00Z"]},
+        {"key": ["a", "b", "c", "not a time"]},
+        {"digest": 7},
+        {"digest": "x"},
+        {"digest": "z" * 64},
+        {"available_at": "not a time"},
+        {"available_at": 3},
+        {"available_at": "9999-12-31T23:59:59-01:00"},
+        {"unexpected": True},
+    ],
+)
+def test_malformed_future_entry_is_rejected_even_with_recomputed_id(scenario, change):
+    scenario["entries"][0]["available_at"] = "2026-04-11T00:00:00Z"
+    prior = snapshot_manifest(scenario)
+    prior["components"]["entries"][0].update(change)
+    scenario["entries"] = []
+    with pytest.raises(ContractError):
+        reconcile_reimport(_resign(prior), scenario)
+
+
+def test_duplicate_prior_row_is_rejected(scenario):
+    prior = snapshot_manifest(scenario)
+    rows = prior["components"]["entries"]
+    rows.append(dict(rows[0]))
+    with pytest.raises(ContractError):
+        reconcile_reimport(_resign(prior), scenario)
+
+
+def test_same_record_digest_cannot_move_availability(scenario):
+    prior = snapshot_manifest(scenario)
+    prior["components"]["entries"][0]["available_at"] = "2026-04-11T00:00:00Z"
+    with pytest.raises(ContractError, match="digest"):
+        reconcile_reimport(_resign(prior), scenario)
+
+
+def test_removing_a_genuinely_future_entry_is_allowed(scenario):
+    scenario["entries"][0]["available_at"] = "2026-04-11T00:00:00Z"
+    prior = snapshot_manifest(scenario)
+    scenario["entries"] = []
+    assert reconcile_reimport(prior, scenario)["status"] == "new_snapshot"
+
+
+def test_malformed_policy_digest_is_rejected(scenario):
+    prior = snapshot_manifest(scenario)
+    prior["policy_digest"] = ""
+    with pytest.raises(ContractError, match="policy_digest"):
+        reconcile_reimport(_resign(prior), scenario)
+
+
+@pytest.mark.parametrize("field", ["available_at", "recorded_at"])
+def test_builder_rejects_timestamps_that_cannot_be_replayed(scenario, field):
+    scenario["entries"][0][field] = "invalid"
+    with pytest.raises(ContractError):
+        snapshot_manifest(scenario)
 
 
 def test_resigned_bad_cutoff_or_scope_digest_is_contract_error(scenario):
