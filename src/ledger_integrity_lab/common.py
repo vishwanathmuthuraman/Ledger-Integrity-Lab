@@ -31,7 +31,7 @@ def timestamp(value):
         if result.tzinfo is None or result.utcoffset() is None:
             raise ValueError("timezone required")
         return result.astimezone(timezone.utc)
-    except (ValueError, TypeError, AttributeError) as exc:
+    except (ValueError, TypeError, AttributeError, OverflowError) as exc:
         raise ContractError("invalid timezone-aware timestamp") from exc
 
 
